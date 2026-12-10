@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>훅 아레나 (Hook Arena) v2.2</title>
+  <title>훅 아레나 (Hook Arena) v2.5</title>
   <style>
     * {
       box-sizing: border-box;
@@ -152,6 +152,8 @@
       display: flex;
       gap: 5px;
       pointer-events: auto;
+      flex-wrap: wrap;
+      justify-content: flex-end;
     }
 
     .util-btn {
@@ -249,7 +251,8 @@
 
     body.mobile-pad-on #pc-skill-bar,
     body.state-menu #pc-skill-bar,
-    body.state-result #pc-skill-bar {
+    body.state-result #pc-skill-bar,
+    body.layout-edit-mode #pc-skill-bar {
       display: none;
     }
 
@@ -279,6 +282,124 @@
     }
     .pc-slot .pc-cd.show { display: flex; }
 
+    /* ================= LAYOUT EDITOR BACKDROP & TOOLBAR ================= */
+    #layout-grid-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1005;
+      background-color: rgba(4, 12, 24, 0.72);
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.12) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.12) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: auto;
+    }
+
+    body.layout-edit-mode #layout-grid-backdrop {
+      display: block;
+    }
+
+    #layout-editor-bar {
+      display: none;
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(94vw, 660px);
+      background: linear-gradient(160deg, rgba(12, 30, 54, 0.96), rgba(7, 18, 34, 0.98));
+      border: 2px solid #38bdf8;
+      border-radius: 18px;
+      padding: 12px 16px;
+      z-index: 1050;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+      pointer-events: auto;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    body.layout-edit-mode #layout-editor-bar {
+      display: flex;
+    }
+
+    .ed-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ed-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: #7dd3fc;
+    }
+
+    .ed-selected-badge {
+      background: rgba(250, 204, 21, 0.18);
+      border: 1px solid #facc15;
+      color: #fef08a;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .ed-sliders {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+
+    .ed-slider-box {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(125, 211, 252, 0.25);
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .ed-slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #cbd5e1;
+    }
+    .ed-slider-head span:last-child { color: #38bdf8; }
+
+    .ed-slider-box input[type="range"] {
+      width: 100%;
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
+
+    .ed-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ed-btn {
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      border: 1px solid rgba(125, 211, 252, 0.4);
+      background: rgba(15, 23, 42, 0.85);
+      color: #e0f2fe;
+    }
+    .ed-btn.save {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      border-color: #7dd3fc;
+      color: #ffffff;
+    }
+
     /* ================= MOBILE MOBA TOUCH CONTROLS ================= */
     #mobile-controls {
       display: none;
@@ -292,28 +413,56 @@
       display: block;
     }
 
+    body.layout-edit-mode #mobile-controls {
+      display: block !important;
+      z-index: 1020;
+    }
+
     #joy-zone-left {
-      position: absolute;
+      position: fixed;
       left: 0;
       bottom: 0;
-      width: 45vw;
-      height: 68vh;
+      width: 46vw;
+      height: 70vh;
       pointer-events: auto;
       touch-action: none;
     }
 
+    body.layout-edit-mode #joy-zone-left {
+      pointer-events: none;
+    }
+
+    /* All 6 customizable controls use fixed center positioning + scale variable */
+    .custom-ctrl {
+      position: fixed;
+      transform: translate(-50%, -50%) scale(var(--btn-scale, 1));
+      touch-action: none;
+    }
+
+    body.layout-edit-mode .custom-ctrl {
+      pointer-events: auto !important;
+      cursor: grab;
+      outline: 2.5px dashed rgba(56, 189, 248, 0.9);
+      outline-offset: 4px;
+      z-index: 1025;
+    }
+
+    body.layout-edit-mode .custom-ctrl.selected {
+      outline: 3px solid #facc15;
+      outline-offset: 5px;
+      box-shadow: 0 0 26px rgba(250, 204, 21, 0.85) !important;
+      z-index: 1030;
+      cursor: grabbing;
+    }
+
     #move-base {
-      position: absolute;
-      left: 92px;
-      bottom: 36px;
-      width: 114px;
-      height: 114px;
+      width: 124px;
+      height: 124px;
       border-radius: 50%;
       background: radial-gradient(circle, rgba(255, 255, 255, 0.06) 0%, rgba(56, 189, 248, 0.22) 100%);
       border: 2px solid rgba(186, 230, 253, 0.45);
-      transform: translate(-50%, 0);
       pointer-events: none;
-      box-shadow: 0 0 20px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 0 22px rgba(0, 0, 0, 0.36);
     }
 
     #move-knob {
@@ -330,38 +479,44 @@
       pointer-events: none;
     }
 
-    #action-wheel {
-      position: absolute;
-      right: max(14px, env(safe-area-inset-right));
-      bottom: max(14px, env(safe-area-inset-bottom));
-      width: 248px;
-      height: 240px;
-      pointer-events: none;
-    }
-
     #hook-pad {
-      position: absolute;
-      right: 6px;
-      bottom: 6px;
-      width: 104px;
-      height: 104px;
+      width: 112px;
+      height: 112px;
       border-radius: 50%;
       background: radial-gradient(circle, rgba(14, 165, 233, 0.38), rgba(3, 105, 161, 0.72));
       border: 3px solid #38bdf8;
-      box-shadow: 0 0 22px rgba(56, 189, 248, 0.5);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.5);
       pointer-events: auto;
-      touch-action: none;
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+
+    #hook-pad::before {
+      content: '';
+      position: absolute;
+      width: 164px;
+      height: 164px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.06) 40%, rgba(56, 189, 248, 0.22) 100%);
+      border: 2px dashed rgba(125, 211, 252, 0.55);
+      opacity: 0;
+      transform: scale(0.65);
+      transition: opacity 0.12s ease, transform 0.14s ease;
+      pointer-events: none;
+    }
+
+    #hook-pad.aiming::before {
+      opacity: 1;
+      transform: scale(1);
     }
 
     #hook-knob {
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 54px;
-      height: 54px;
+      width: 56px;
+      height: 56px;
       border-radius: 50%;
       background: linear-gradient(145deg, #38bdf8, #0284c7);
       border: 2px solid #e0f2fe;
@@ -378,7 +533,6 @@
     }
 
     .wheel-btn {
-      position: absolute;
       width: 66px;
       height: 66px;
       border-radius: 50%;
@@ -387,7 +541,6 @@
       color: #fff;
       font-weight: 800;
       pointer-events: auto;
-      touch-action: none;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -397,25 +550,21 @@
       overflow: hidden;
       cursor: pointer;
     }
-    .wheel-btn:active { transform: scale(0.92); }
-    .wheel-btn .btn-ico { font-size: 19px; line-height: 1; }
+    .wheel-btn .btn-ico { font-size: 19px; line-height: 1; pointer-events: none; }
     .wheel-btn .btn-lbl {
       font-size: 9px; font-weight: 800; margin-top: 2px;
       max-width: 58px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      pointer-events: none;
     }
 
     #btn-smash {
-      right: 126px;
-      bottom: 12px;
       border-color: #fb923c;
       background: radial-gradient(circle, rgba(234, 88, 12, 0.35), rgba(15, 23, 42, 0.92));
     }
 
     #btn-skill {
-      right: 112px;
-      bottom: 98px;
       border-color: #475569;
-      opacity: 0.72;
+      opacity: 0.78;
     }
     #btn-skill.has-normal {
       opacity: 1;
@@ -431,10 +580,8 @@
     }
 
     #btn-flash {
-      right: 28px;
-      bottom: 130px;
-      width: 58px;
-      height: 58px;
+      width: 60px;
+      height: 60px;
       border-color: #facc15;
       background: radial-gradient(circle, rgba(250, 204, 21, 0.38), rgba(15, 23, 42, 0.92));
     }
@@ -456,9 +603,6 @@
 
     #hook-cancel-zone {
       display: none;
-      position: fixed;
-      right: max(24px, env(safe-area-inset-right));
-      top: max(68px, env(safe-area-inset-top));
       width: 64px;
       height: 64px;
       border-radius: 50%;
@@ -473,13 +617,18 @@
       z-index: 70;
       box-shadow: 0 0 20px rgba(239, 68, 68, 0.55);
       pointer-events: none;
-      transition: transform 0.1s ease;
     }
-    #hook-cancel-zone span { font-size: 9px; font-weight: 700; }
+    #hook-cancel-zone span { font-size: 9px; font-weight: 700; pointer-events: none; }
     #hook-cancel-zone.active { display: flex; }
-    #hook-cancel-zone.hovered { transform: scale(1.22); background: rgba(220, 38, 38, 0.98); }
+    #hook-cancel-zone.hovered {
+      transform: translate(-50%, -50%) scale(calc(var(--btn-scale, 1) * 1.2));
+      background: rgba(220, 38, 38, 0.98);
+    }
+    body.layout-edit-mode #hook-cancel-zone {
+      display: flex !important;
+    }
 
-    /* ================= OVERLAYS (Z-INDEX 200 ABOVE ALL) ================= */
+    /* ================= OVERLAYS (Z-INDEX 999 ABOVE ALL) ================= */
     .overlay {
       position: fixed;
       inset: 0;
@@ -488,14 +637,15 @@
       justify-content: center;
       background: radial-gradient(circle at center, rgba(10, 28, 52, 0.86), rgba(4, 10, 20, 0.94));
       backdrop-filter: blur(8px);
-      z-index: 200;
+      z-index: 999;
+      pointer-events: auto;
       padding: 12px;
       overflow-y: auto;
     }
     .overlay.hidden { display: none; }
 
     .panel {
-      width: min(94vw, 600px);
+      width: min(94vw, 610px);
       max-height: 92vh;
       overflow-y: auto;
       background: linear-gradient(160deg, rgba(15, 38, 68, 0.97), rgba(8, 20, 38, 0.98));
@@ -533,60 +683,40 @@
       font-size: 13px;
       color: #94a3b8;
       margin-bottom: 14px;
-      line-height: 1.45;
+      line-height: 1.5;
     }
-
-    .diff-group {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-
-    .diff-btn {
-      padding: 10px 8px;
-      border-radius: 12px;
-      border: 2px solid rgba(148, 163, 184, 0.25);
-      background: rgba(15, 23, 42, 0.65);
-      color: #cbd5e1;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .diff-btn small { display: block; font-size: 10px; font-weight: 500; color: #64748b; margin-top: 2px; }
-    .diff-btn.active {
-      border-color: #38bdf8;
-      background: linear-gradient(180deg, rgba(14, 165, 233, 0.35), rgba(2, 132, 199, 0.22));
-      color: #ffffff;
-      box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
-    }
-    .diff-btn.active small { color: #bae6fd; }
 
     .controls-info {
-      background: rgba(15, 23, 42, 0.62);
-      border: 1px solid rgba(125, 211, 252, 0.22);
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(125, 211, 252, 0.24);
       border-radius: 14px;
-      padding: 10px 14px;
+      padding: 12px 15px;
       font-size: 12px;
       color: #cbd5e1;
       text-align: left;
-      line-height: 1.6;
+      line-height: 1.65;
       margin-bottom: 16px;
     }
     .controls-info strong { color: #7dd3fc; }
+    .controls-info .patch-notes {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+      color: #fde68a;
+      font-size: 11.5px;
+    }
 
     .menu-actions {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       justify-content: center;
       flex-wrap: wrap;
     }
 
     .primary-btn {
       flex: 1;
-      min-width: 170px;
-      padding: 14px 22px;
+      min-width: 160px;
+      padding: 14px 20px;
       border: none;
       border-radius: 14px;
       background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
@@ -601,7 +731,7 @@
     .primary-btn:active { transform: scale(0.97); }
 
     .secondary-btn {
-      padding: 14px 16px;
+      padding: 14px 14px;
       border: 1px solid rgba(125, 211, 252, 0.45);
       border-radius: 14px;
       background: rgba(15, 23, 42, 0.8);
@@ -678,9 +808,10 @@
   <!-- Top-Right: Utility Bar & Kill Feed -->
   <div id="top-right-hud">
     <div class="util-row">
+      <button type="button" class="util-btn" id="btn-layout-edit">🎛️ 버튼</button>
       <button type="button" class="util-btn" id="btn-pad-toggle">📱 패드 OFF</button>
       <button type="button" class="util-btn" id="btn-mute">🔊 사운드</button>
-      <button type="button" class="util-btn" id="btn-fullscreen">⛶ 전체화면</button>
+      <button type="button" class="util-btn" id="btn-fullscreen">⛶ 전체</button>
     </div>
     <div id="kill-feed"></div>
   </div>
@@ -715,66 +846,96 @@
     </div>
   </div>
 
-  <!-- Mobile MOBA Touch Controls (Hidden in MENU/RESULT) -->
-  <div id="mobile-controls">
-    <div id="joy-zone-left">
-      <div id="move-base"><div id="move-knob"></div></div>
+  <!-- Layout Editor Grid Backdrop & Floating Toolbar -->
+  <div id="layout-grid-backdrop"></div>
+  <div id="layout-editor-bar">
+    <div class="ed-top-row">
+      <div class="ed-title">🎛️ 버튼 위치 &amp; 훅 감도 커스터마이징</div>
+      <div class="ed-selected-badge" id="ed-selected-name">선택됨: 🪝 갈고리</div>
     </div>
-
-    <div id="hook-cancel-zone">✕<span>취소</span></div>
-
-    <div id="action-wheel">
-      <button type="button" class="wheel-btn" id="btn-smash">
-        <div class="btn-ico">💥</div>
-        <div class="btn-lbl">강타</div>
-        <div class="cd-mask" id="smash-cd-mask"></div>
-      </button>
-
-      <button type="button" class="wheel-btn" id="btn-skill">
-        <div class="btn-ico" id="mob-sp-ico">✨</div>
-        <div class="btn-lbl" id="mob-sp-lbl">스킬</div>
-      </button>
-
-      <button type="button" class="wheel-btn" id="btn-flash">
-        <div class="btn-ico">⚡</div>
-        <div class="btn-lbl">점멸</div>
-        <div class="cd-mask" id="flash-cd-mask"></div>
-      </button>
-
-      <div id="hook-pad">
-        <div id="hook-knob">🪝<span style="font-size:9px;">갈고리</span></div>
-        <div class="cd-mask" id="hook-cd-mask"></div>
+    <div class="ed-sliders">
+      <div class="ed-slider-box">
+        <div class="ed-slider-head">
+          <span>선택 버튼 크기</span>
+          <span id="ed-scale-val">100%</span>
+        </div>
+        <input type="range" id="ed-scale-slider" min="75" max="135" step="5" value="100" />
       </div>
+      <div class="ed-slider-box">
+        <div class="ed-slider-head">
+          <span>훅 조준 감도</span>
+          <span id="ed-sens-val">1.0x</span>
+        </div>
+        <input type="range" id="ed-sens-slider" min="0.5" max="2.0" step="0.1" value="1.0" />
+      </div>
+    </div>
+    <div class="ed-actions">
+      <button type="button" class="ed-btn" id="ed-reset-btn">🔄 초기화</button>
+      <button type="button" class="ed-btn save" id="ed-save-btn">✅ 저장 및 닫기</button>
     </div>
   </div>
 
-  <!-- Start Menu Overlay (z-index: 200) -->
+  <!-- Mobile MOBA Touch Controls (All 6 buttons freely positionable!) -->
+  <div id="mobile-controls">
+    <div id="joy-zone-left"></div>
+
+    <div class="custom-ctrl" id="move-base" data-ctrl-id="move-base" data-label="🕹️ 이동패드">
+      <div id="move-knob"></div>
+    </div>
+
+    <div class="custom-ctrl" id="hook-cancel-zone" data-ctrl-id="hook-cancel-zone" data-label="✕ 취소">
+      ✕<span>취소</span>
+    </div>
+
+    <button type="button" class="wheel-btn custom-ctrl" id="btn-smash" data-ctrl-id="btn-smash" data-label="💥 강타">
+      <div class="btn-ico">💥</div>
+      <div class="btn-lbl">강타</div>
+      <div class="cd-mask" id="smash-cd-mask"></div>
+    </button>
+
+    <button type="button" class="wheel-btn custom-ctrl" id="btn-skill" data-ctrl-id="btn-skill" data-label="✨ 특수스킬">
+      <div class="btn-ico" id="mob-sp-ico">✨</div>
+      <div class="btn-lbl" id="mob-sp-lbl">스킬</div>
+    </button>
+
+    <button type="button" class="wheel-btn custom-ctrl" id="btn-flash" data-ctrl-id="btn-flash" data-label="⚡ 점멸">
+      <div class="btn-ico">⚡</div>
+      <div class="btn-lbl">점멸</div>
+      <div class="cd-mask" id="flash-cd-mask"></div>
+    </button>
+
+    <div class="custom-ctrl" id="hook-pad" data-ctrl-id="hook-pad" data-label="🪝 갈고리">
+      <div id="hook-knob">🪝<span style="font-size:9px;">갈고리</span></div>
+      <div class="cd-mask" id="hook-cd-mask"></div>
+    </div>
+  </div>
+
+  <!-- Start Menu Overlay (z-index: 999) -->
   <div class="overlay" id="menu-overlay">
     <div class="panel">
-      <div class="title-badge">3v3 MOBA HOOK BRAWLER · v2.2</div>
+      <div class="title-badge">3v3 MOBA HOOK BRAWLER · v2.5</div>
       <h1 class="game-title">훅 아레나</h1>
       <p class="subtitle">강을 사이에 둔 2.5D 전장에서 적을 갈고리로 끌어와 처치하세요!<br>먼저 <strong>20킬</strong>을 달성하거나 <strong>5분</strong> 종료 시 킬이 많은 팀이 승리합니다.</p>
 
-      <div class="diff-group">
-        <button type="button" class="diff-btn" data-diff="easy">쉬움<small>봇 오차 ±15°</small></button>
-        <button type="button" class="diff-btn active" data-diff="normal">보통<small>봇 오차 ±8°</small></button>
-        <button type="button" class="diff-btn" data-diff="hard">어려움<small>봇 오차 ±3°</small></button>
-      </div>
-
       <div class="controls-info">
         <div><strong>PC:</strong> WASD 이동 · 좌클릭 갈고리 · E/우클릭 강타 · Q 특수스킬 · Space 점멸</div>
-        <div><strong>모바일:</strong> 왼쪽 화면 드래그 이동 · 오른쪽 갈고리 드래그 조준(탭=자동조준) · 부채꼴 휠</div>
-        <div><strong>v2.2 물리 개선:</strong> 강·다리·바위 연속 밀어내기(Depenetration) 적용으로 끼임 현상 완벽 해결!</div>
+        <div><strong>모바일:</strong> 왼쪽 화면 드래그 이동 · 오른쪽 갈고리 드래그 조준(탭=자동조준)</div>
+        <div class="patch-notes">
+          <strong>✨ v2.5 신규 업데이트:</strong><br>
+          • <strong>훅 감도 최적화 + 슬라이더:</strong> 경쾌하고 안정적인 조준 감도 (0.5x~2.0x 조절 가능)<br>
+          • <strong>🎛️ 버튼 위치 커스터마이징:</strong> 모든 스킬·조이스틱을 드래그해 원하는 위치와 크기로 저장!
+        </div>
       </div>
 
       <div class="menu-actions">
-        <button type="button" class="secondary-btn" id="menu-pad-toggle">📱 모바일 패드: OFF</button>
+        <button type="button" class="secondary-btn" id="menu-layout-btn">🎛️ 버튼 설정</button>
+        <button type="button" class="secondary-btn" id="menu-pad-toggle">📱 패드: OFF</button>
         <button type="button" class="primary-btn" id="btn-start">⚔️ 게임 시작</button>
       </div>
     </div>
   </div>
 
-  <!-- Result Overlay (z-index: 200) -->
+  <!-- Result Overlay (z-index: 999) -->
   <div class="overlay hidden" id="result-overlay">
     <div class="panel">
       <div class="result-banner" id="result-banner">🏆 승리!</div>
@@ -798,9 +959,9 @@
   </div>
 
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
+    function initGame() {
       // =========================================================================
-      // 1. CONFIG & WORLD DATA (1800 x 1100, 3-AABB RIVER + 2 WIDE BRIDGES)
+      // 1. CONFIG & WORLD DATA (v2.5)
       // =========================================================================
       const CONFIG = {
         WORLD_W: 1800,
@@ -810,7 +971,7 @@
         MATCH_TIME: 300,
 
         PLAYER_R: 25,
-        PLAYER_SPEED: 255,
+        PLAYER_SPEED: 200,
         BASE_HP: 110,
         MELEE_RANGE: 70,
         MELEE_DMG: 15,
@@ -822,11 +983,14 @@
         SMASH_CD: 6.0,
 
         HOOK_RANGE: 650,
-        HOOK_SPEED: 1400,
+        HOOK_SPEED: 1020,
+        HOOK_RETURN_MULT: 1.10,
         HOOK_CD: 4.0,
         HOOK_DMG: 35,
-        HOOK_R: 15,
-        HOOK_STUN: 0.6,
+        HOOK_R: 22,
+        HOOK_LATCH_TIME: 0.55,
+        HOOK_ALLY_LATCH: 0.12,
+        HOOK_ARRIVE_STUN: 0.15,
 
         FLASH_DIST: 200,
         FLASH_CD: 12.0,
@@ -836,18 +1000,20 @@
         STACK_RANGE: 0.06,
         STACK_HP: 10,
 
-        // River x in [820, 980] (width 160), centerline x = 900
+        BOT_AI: {
+          err: 8 * Math.PI / 180,
+          dodge: 0.48
+        },
+
         RIVER_X: 820,
         RIVER_W: 160,
         RIVER_CENTER_X: 900,
 
-        // Two 120px-wide ice/stone bridges for smooth crossing
         BRIDGES: [
           { x: 800, y: 220, w: 200, h: 120 },
           { x: 800, y: 760, w: 200, h: 120 }
         ],
 
-        // Impassable river defined as 3 exact AABB rectangles
         RIVER_AABBS: [
           { x: 820, y: 0,   w: 160, h: 220, topBridge: false, botBridge: true },
           { x: 820, y: 340, w: 160, h: 420, topBridge: true,  botBridge: true },
@@ -882,13 +1048,7 @@
           { x: 275, y: 965, team: 'blue' },
           { x: 1525, y: 135, team: 'red' },
           { x: 1525, y: 965, team: 'red' }
-        ],
-
-        DIFF: {
-          easy:   { err: 15 * Math.PI / 180, dodge: 0.22 },
-          normal: { err: 8  * Math.PI / 180, dodge: 0.48 },
-          hard:   { err: 3  * Math.PI / 180, dodge: 0.78 }
-        }
+        ]
       };
 
       const SKILLS = {
@@ -914,7 +1074,76 @@
       }
 
       // =========================================================================
-      // 2. SAFE LAZY WEB AUDIO SYNTHESIZER
+      // 2. CUSTOM LAYOUT & SENSITIVITY PERSISTENCE (localStorage)
+      // =========================================================================
+      const STORAGE_KEY = 'hook_arena_custom_v25';
+      const CTRL_IDS = ['hook-pad', 'btn-smash', 'btn-skill', 'btn-flash', 'hook-cancel-zone', 'move-base'];
+
+      function getDefaultLayout() {
+        return {
+          hookSensitivity: 1.0,
+          buttons: {
+            'move-base':        { xPct: 0.14, yPct: 0.78, scale: 1.0 },
+            'hook-pad':         { xPct: 0.87, yPct: 0.80, scale: 1.0 },
+            'btn-smash':        { xPct: 0.73, yPct: 0.85, scale: 1.0 },
+            'btn-skill':        { xPct: 0.76, yPct: 0.65, scale: 1.0 },
+            'btn-flash':        { xPct: 0.88, yPct: 0.54, scale: 1.0 },
+            'hook-cancel-zone': { xPct: 0.90, yPct: 0.22, scale: 1.0 }
+          }
+        };
+      }
+
+      let customSettings = getDefaultLayout();
+
+      function loadCustomSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            if (typeof parsed.hookSensitivity === 'number') {
+              customSettings.hookSensitivity = clamp(parsed.hookSensitivity, 0.5, 2.0);
+            }
+            if (parsed.buttons && typeof parsed.buttons === 'object') {
+              for (const id of CTRL_IDS) {
+                const b = parsed.buttons[id];
+                if (b && typeof b.xPct === 'number' && typeof b.yPct === 'number') {
+                  customSettings.buttons[id] = {
+                    xPct: clamp(b.xPct, 0.04, 0.96),
+                    yPct: clamp(b.yPct, 0.04, 0.96),
+                    scale: clamp(typeof b.scale === 'number' ? b.scale : 1.0, 0.75, 1.35)
+                  };
+                }
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
+      function saveCustomSettings() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(customSettings));
+        } catch (e) {}
+      }
+
+      function applyCustomLayout() {
+        const vw = Math.max(320, window.innerWidth);
+        const vh = Math.max(240, window.innerHeight);
+        for (const id of CTRL_IDS) {
+          const el = document.getElementById(id);
+          const cfg = customSettings.buttons[id];
+          if (!el || !cfg) continue;
+          const pad = 34 * cfg.scale;
+          const x = clamp(cfg.xPct * vw, pad, vw - pad);
+          const y = clamp(cfg.yPct * vh, pad, vh - pad);
+          el.style.left = `${x}px`;
+          el.style.top = `${y}px`;
+          el.style.setProperty('--btn-scale', String(cfg.scale));
+        }
+      }
+
+      // =========================================================================
+      // 3. SAFE LAZY WEB AUDIO SYNTHESIZER
       // =========================================================================
       const SFX = {
         ctx: null,
@@ -941,12 +1170,16 @@
             osc.frequency.exponentialRampToValueAtTime(Math.max(25, f2), t + dur);
             g.gain.setValueAtTime(vol, t);
             g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-            osc.connect(g); g.connect(this.ctx.destination);
-            osc.start(t); osc.stop(t + dur);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + dur);
           } catch (e) {}
         },
-        hook()    { this.tone(560, 170, 0.14, 'triangle', 0.15); },
-        hit()     { this.tone(950, 290, 0.13, 'square', 0.16); this.tone(1500, 620, 0.08, 'sine', 0.12); },
+        hook()    { this.tone(520, 150, 0.15, 'triangle', 0.15); },
+        hit()     { this.tone(920, 270, 0.14, 'square', 0.16); this.tone(1480, 600, 0.08, 'sine', 0.12); },
+        latch()   { this.tone(175, 58, 0.18, 'triangle', 0.24); this.tone(1320, 440, 0.09, 'square', 0.15); },
+        yank()    { this.tone(280, 740, 0.12, 'sawtooth', 0.13); },
         clang()   { this.tone(320, 110, 0.09, 'sawtooth', 0.11); },
         smash()   { this.tone(180, 48, 0.22, 'sawtooth', 0.18); },
         flash()   { this.tone(340, 1300, 0.15, 'sine', 0.15); },
@@ -957,12 +1190,13 @@
       };
 
       // =========================================================================
-      // 3. CANVAS, CAMERA & VIEWPORT
+      // 4. CANVAS, CAMERA & MATH HELPERS
       // =========================================================================
       const canvas = document.getElementById('gameCanvas');
-      const ctx = canvas.getContext('2d');
+      const ctx = canvas ? canvas.getContext('2d') : null;
       const miniCanvas = document.getElementById('minimapCanvas');
-      const mctx = miniCanvas.getContext('2d');
+      const mctx = miniCanvas ? miniCanvas.getContext('2d') : null;
+      if (!canvas || !ctx) return;
 
       const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
       const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -985,8 +1219,11 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         const baseSpan = cam.viewW < cam.viewH ? 760 : 1080;
         cam.zoom = clamp(Math.min(cam.viewW, cam.viewH * 1.6) / baseSpan, 0.65, 1.35);
+        applyCustomLayout();
       }
       window.addEventListener('resize', resize);
+
+      loadCustomSettings();
       resize();
 
       function screenToWorld(sx, sy) {
@@ -1011,7 +1248,7 @@
       }
 
       // =========================================================================
-      // 4. ROCK-SOLID ANTI-STUCK PHYSICS ENGINE (DEPENETRATION)
+      // 5. ANTI-STUCK 3-AABB DEPENETRATION PHYSICS ENGINE
       // =========================================================================
       function isPointInAnyRiverAABB(x, y) {
         for (const box of CONFIG.RIVER_AABBS) {
@@ -1022,17 +1259,12 @@
         return null;
       }
 
-      /**
-       * Continuous Circle-vs-AABB & Circle-vs-Circle Depenetration.
-       * Runs 3 iterations to guarantee zero sticking in riverbanks, bridge corners, or rocks.
-       */
       function resolveEntityCollisions(entity) {
         if (!entity || !entity.alive || entity.pulledBy) return;
         const r = entity.radius;
         const margin = 2;
 
         for (let iter = 0; iter < 3; iter++) {
-          // 1) Resolve against 3 separate River AABBs
           for (const box of CONFIG.RIVER_AABBS) {
             const left = box.x;
             const right = box.x + box.w;
@@ -1043,13 +1275,11 @@
             const insideY = entity.y >= top && entity.y <= bottom;
 
             if (insideX && insideY) {
-              // Entity center is strictly INSIDE river AABB (e.g. interrupted pull)
               const dLeft = entity.x - left;
               const dRight = right - entity.x;
               const dTop = box.topBridge ? (entity.y - top) : Infinity;
               const dBottom = box.botBridge ? (bottom - entity.y) : Infinity;
 
-              // Prefer left/right riverbank unless right at a bridge mouth
               const minBank = Math.min(dLeft, dRight);
               const minBridge = Math.min(dTop, dBottom);
 
@@ -1061,7 +1291,6 @@
                 else entity.x = right + r + margin;
               }
             } else {
-              // Entity center is outside AABB: smooth closest-point circle-vs-AABB push
               const cx = clamp(entity.x, left, right);
               const cy = clamp(entity.y, top, bottom);
               const dx = entity.x - cx;
@@ -1075,7 +1304,6 @@
                   entity.x += (dx / d) * push;
                   entity.y += (dy / d) * push;
                 } else {
-                  // Fallback if exactly on edge
                   if (entity.x < CONFIG.RIVER_CENTER_X) entity.x = left - r - margin;
                   else entity.x = right + r + margin;
                 }
@@ -1083,7 +1311,6 @@
             }
           }
 
-          // 2) Resolve against Rock circle obstacles
           for (const rock of CONFIG.ROCKS) {
             const dx = entity.x - rock.x;
             const dy = entity.y - rock.y;
@@ -1097,26 +1324,17 @@
             }
           }
 
-          // 3) Clamp cleanly inside arena walls
           entity.x = clamp(entity.x, CONFIG.WALL_W + r, CONFIG.WORLD_W - CONFIG.WALL_W - r);
           entity.y = clamp(entity.y, 24 + r, CONFIG.WORLD_H - 24 - r);
         }
       }
 
-      /**
-       * Computes a safe landing spot when a hook pull finishes or is interrupted.
-       * Biases landing toward caster's safe side of the river if caster is near the bank.
-       */
       function getSafePullDestination(caster, target) {
         const sep = caster.radius + target.radius + 6;
-        let ang = Math.atan2(target.y - caster.y, target.x - caster.x);
-        let dx = Math.cos(ang) * sep;
-        let dy = Math.sin(ang) * sep;
+        const ang = Math.atan2(target.y - caster.y, target.x - caster.x);
+        let lx = caster.x + Math.cos(ang) * sep;
+        let ly = caster.y + Math.sin(ang) * sep;
 
-        let lx = caster.x + dx;
-        let ly = caster.y + dy;
-
-        // If landing spot falls into a river AABB, bias toward caster's safe side
         if (isPointInAnyRiverAABB(lx, ly)) {
           if (caster.x < CONFIG.RIVER_CENTER_X) {
             lx = Math.min(caster.x - 10, CONFIG.RIVER_X - target.radius - 4);
@@ -1132,11 +1350,12 @@
       }
 
       // =========================================================================
-      // 5. GAME STATE & HELPERS
+      // 6. GAME STATE & HELPERS
       // =========================================================================
       const state = {
         mode: 'MENU',
-        difficulty: 'normal',
+        paused: false,
+        layoutEditMode: false,
         timeLeft: CONFIG.MATCH_TIME,
         suddenDeath: false,
         firstBloodDone: false,
@@ -1166,6 +1385,13 @@
         state.mode = newMode;
         document.body.classList.remove('state-menu', 'state-playing', 'state-result');
         document.body.classList.add('state-' + newMode.toLowerCase());
+      }
+
+      function applyStun(target, duration) {
+        if (duration > target.stunTimer) {
+          target.stunTimer = duration;
+          target.stunMax = Math.max(target.stunMax || 0, duration);
+        }
       }
 
       function addKillFeed(text, type = 'blue') {
@@ -1214,6 +1440,7 @@
           respawnTimer: 0,
           invulnTimer: 1.5,
           stunTimer: 0,
+          stunMax: 0,
           slowTimer: 0,
           reflectTimer: 0,
           revealTimer: 0,
@@ -1245,7 +1472,6 @@
         const diff = nMax - p.maxHp;
         p.maxHp = nMax;
         if (diff > 0 && p.alive) p.hp = Math.min(p.maxHp, p.hp + diff);
-        // Immediately depenetrate after radius growth so growing near a bank never traps the player
         resolveEntityCollisions(p);
       }
 
@@ -1260,7 +1486,141 @@
       }
 
       // =========================================================================
-      // 6. INPUT SYSTEM (PC + MOBILE MOBA WHEEL)
+      // 7. INTERACTIVE CUSTOM BUTTON LAYOUT EDITOR
+      // =========================================================================
+      let selectedCtrlId = 'hook-pad';
+      let draggingCtrlId = null;
+      let dragPointerId = null;
+      let dragOffsetX = 0;
+      let dragOffsetY = 0;
+
+      const edSelectedName = document.getElementById('ed-selected-name');
+      const edScaleSlider = document.getElementById('ed-scale-slider');
+      const edScaleVal = document.getElementById('ed-scale-val');
+      const edSensSlider = document.getElementById('ed-sens-slider');
+      const edSensVal = document.getElementById('ed-sens-val');
+
+      function selectControl(id) {
+        selectedCtrlId = id;
+        for (const cid of CTRL_IDS) {
+          const el = document.getElementById(cid);
+          if (el) el.classList.toggle('selected', cid === id);
+        }
+        const el = document.getElementById(id);
+        const label = el ? (el.dataset.label || id) : id;
+        if (edSelectedName) edSelectedName.textContent = `선택됨: ${label}`;
+        const cfg = customSettings.buttons[id];
+        if (cfg && edScaleSlider && edScaleVal) {
+          const pct = Math.round(cfg.scale * 100);
+          edScaleSlider.value = String(pct);
+          edScaleVal.textContent = `${pct}%`;
+        }
+      }
+
+      function syncEditorSliders() {
+        if (edSensSlider && edSensVal) {
+          edSensSlider.value = customSettings.hookSensitivity.toFixed(1);
+          edSensVal.textContent = `${customSettings.hookSensitivity.toFixed(1)}x`;
+        }
+        selectControl(selectedCtrlId);
+      }
+
+      function openLayoutEditor() {
+        state.layoutEditMode = true;
+        state.paused = true;
+        document.body.classList.add('layout-edit-mode');
+        applyCustomLayout();
+        syncEditorSliders();
+      }
+
+      function closeLayoutEditor() {
+        saveCustomSettings();
+        state.layoutEditMode = false;
+        state.paused = false;
+        draggingCtrlId = null;
+        dragPointerId = null;
+        document.body.classList.remove('layout-edit-mode');
+        applyCustomLayout();
+      }
+
+      if (edScaleSlider) {
+        edScaleSlider.addEventListener('input', () => {
+          const val = Number(edScaleSlider.value);
+          if (edScaleVal) edScaleVal.textContent = `${val}%`;
+          if (customSettings.buttons[selectedCtrlId]) {
+            customSettings.buttons[selectedCtrlId].scale = val / 100;
+            applyCustomLayout();
+          }
+        });
+      }
+
+      if (edSensSlider) {
+        edSensSlider.addEventListener('input', () => {
+          const val = Number(edSensSlider.value);
+          customSettings.hookSensitivity = clamp(val, 0.5, 2.0);
+          if (edSensVal) edSensVal.textContent = `${customSettings.hookSensitivity.toFixed(1)}x`;
+        });
+      }
+
+      const edResetBtn = document.getElementById('ed-reset-btn');
+      if (edResetBtn) {
+        edResetBtn.addEventListener('click', () => {
+          customSettings = getDefaultLayout();
+          applyCustomLayout();
+          syncEditorSliders();
+        });
+      }
+
+      const edSaveBtn = document.getElementById('ed-save-btn');
+      if (edSaveBtn) {
+        edSaveBtn.addEventListener('click', closeLayoutEditor);
+      }
+
+      // Unified Pointer Events for dragging all 6 customizable controls
+      for (const id of CTRL_IDS) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        el.addEventListener('pointerdown', (e) => {
+          if (!state.layoutEditMode) return;
+          e.preventDefault();
+          e.stopPropagation();
+          selectControl(id);
+          draggingCtrlId = id;
+          dragPointerId = e.pointerId;
+          const rect = el.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          dragOffsetX = e.clientX - cx;
+          dragOffsetY = e.clientY - cy;
+          try { el.setPointerCapture(e.pointerId); } catch (err) {}
+        });
+
+        el.addEventListener('pointermove', (e) => {
+          if (!state.layoutEditMode || draggingCtrlId !== id || e.pointerId !== dragPointerId) return;
+          e.preventDefault();
+          const vw = Math.max(320, window.innerWidth);
+          const vh = Math.max(240, window.innerHeight);
+          const cfg = customSettings.buttons[id];
+          const pad = 34 * cfg.scale;
+          const nx = clamp(e.clientX - dragOffsetX, pad, vw - pad);
+          const ny = clamp(e.clientY - dragOffsetY, pad, vh - pad);
+          cfg.xPct = clamp(nx / vw, 0.04, 0.96);
+          cfg.yPct = clamp(ny / vh, 0.04, 0.96);
+          el.style.left = `${nx}px`;
+          el.style.top = `${ny}px`;
+        });
+
+        const endDrag = (e) => {
+          if (draggingCtrlId !== id || e.pointerId !== dragPointerId) return;
+          draggingCtrlId = null;
+          dragPointerId = null;
+        };
+        el.addEventListener('pointerup', endDrag);
+        el.addEventListener('pointercancel', endDrag);
+      }
+
+      // =========================================================================
+      // 8. INPUT SYSTEM (TUNED HOOK SENSITIVITY + DYNAMIC CANCEL ZONE)
       // =========================================================================
       const keys = {};
       const mouse = { sx: window.innerWidth / 2, sy: window.innerHeight / 2 };
@@ -1268,7 +1628,12 @@
       const mob = {
         enabled: false,
         moveX: 0, moveY: 0,
-        aiming: false, aimAngle: 0, aimCancel: false, dragDist: 0
+        aiming: false,
+        aimAngle: 0,
+        targetAimAngle: 0,
+        aimCancel: false,
+        dragDist: 0,
+        aimHistory: []
       };
 
       const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
@@ -1281,14 +1646,14 @@
           b1.classList.toggle('active', on);
         }
         const b2 = document.getElementById('menu-pad-toggle');
-        if (b2) b2.textContent = on ? '📱 모바일 패드: ON' : '📱 모바일 패드: OFF';
+        if (b2) b2.textContent = on ? '📱 패드: ON' : '📱 패드: OFF';
       }
       setMobilePad(isTouch);
 
       window.addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase();
         keys[k] = true;
-        if (state.mode !== 'PLAYING') return;
+        if (state.mode !== 'PLAYING' || state.paused || state.layoutEditMode) return;
         const me = state.players[0];
         if (!me || !me.alive) return;
         if (k === ' ') { e.preventDefault(); castFlash(me); }
@@ -1300,7 +1665,7 @@
       canvas.addEventListener('mousemove', (e) => { mouse.sx = e.clientX; mouse.sy = e.clientY; });
       canvas.addEventListener('contextmenu', (e) => e.preventDefault());
       canvas.addEventListener('mousedown', (e) => {
-        if (state.mode !== 'PLAYING') return;
+        if (state.mode !== 'PLAYING' || state.paused || state.layoutEditMode) return;
         SFX.init();
         mouse.sx = e.clientX; mouse.sy = e.clientY;
         const me = state.players[0];
@@ -1322,47 +1687,61 @@
       const hookKnob = document.getElementById('hook-knob');
       const cancelZone = document.getElementById('hook-cancel-zone');
 
-      const MAX_JOY = 44;
+      const MAX_JOY = 58;
+      const MOVE_DEADZONE = 10;
+      const MAX_HOOK_JOY = 68;
+      const HOOK_DEADZONE = 15;
+      const BASE_AIM_TURN_SPEED = 7.8; // rad/s * customSettings.hookSensitivity
+
       let moveTid = null, moveOrg = { x: 0, y: 0 };
       let hookTid = null, hookOrg = { x: 0, y: 0 };
 
-      joyLeft.addEventListener('touchstart', (e) => {
-        if (state.mode !== 'PLAYING') return;
-        e.preventDefault(); SFX.init();
-        if (moveTid !== null) return;
-        const t = e.changedTouches[0];
-        moveTid = t.identifier;
-        moveOrg = { x: t.clientX, y: t.clientY };
-        moveBase.style.left = `${t.clientX}px`;
-        moveBase.style.top = `${t.clientY}px`;
-        moveBase.style.bottom = 'auto';
-        moveBase.style.transform = 'translate(-50%, -50%)';
-      }, { passive: false });
+      if (joyLeft && moveBase && moveKnob) {
+        joyLeft.addEventListener('touchstart', (e) => {
+          if (state.mode !== 'PLAYING' || state.paused || state.layoutEditMode) return;
+          e.preventDefault(); SFX.init();
+          if (moveTid !== null) return;
+          const t = e.changedTouches[0];
+          moveTid = t.identifier;
+          moveOrg = { x: t.clientX, y: t.clientY };
+          moveBase.style.left = `${t.clientX}px`;
+          moveBase.style.top = `${t.clientY}px`;
+        }, { passive: false });
 
-      joyLeft.addEventListener('touchmove', (e) => {
-        if (state.mode !== 'PLAYING') return;
-        e.preventDefault();
-        for (const t of e.changedTouches) {
-          if (t.identifier !== moveTid) continue;
-          const dx = t.clientX - moveOrg.x, dy = t.clientY - moveOrg.y;
-          const d = Math.hypot(dx, dy);
-          const c = Math.min(d, MAX_JOY);
-          const a = Math.atan2(dy, dx);
-          moveKnob.style.transform = `translate(calc(-50% + ${Math.cos(a) * c}px), calc(-50% + ${Math.sin(a) * c}px))`;
-          mob.moveX = d > 7 ? (Math.cos(a) * c) / MAX_JOY : 0;
-          mob.moveY = d > 7 ? (Math.sin(a) * c) / MAX_JOY : 0;
-        }
-      }, { passive: false });
+        joyLeft.addEventListener('touchmove', (e) => {
+          if (state.mode !== 'PLAYING' || state.paused || state.layoutEditMode) return;
+          e.preventDefault();
+          for (const t of e.changedTouches) {
+            if (t.identifier !== moveTid) continue;
+            const dx = t.clientX - moveOrg.x, dy = t.clientY - moveOrg.y;
+            const d = Math.hypot(dx, dy);
+            const c = Math.min(d, MAX_JOY);
+            const a = Math.atan2(dy, dx);
+            moveKnob.style.transform = `translate(calc(-50% + ${Math.cos(a) * c}px), calc(-50% + ${Math.sin(a) * c}px))`;
 
-      const endMove = (e) => {
-        for (const t of e.changedTouches) {
-          if (t.identifier !== moveTid) continue;
-          moveTid = null; mob.moveX = 0; mob.moveY = 0;
-          moveKnob.style.transform = 'translate(-50%, -50%)';
-        }
-      };
-      joyLeft.addEventListener('touchend', endMove);
-      joyLeft.addEventListener('touchcancel', endMove);
+            if (d <= MOVE_DEADZONE) {
+              mob.moveX = 0;
+              mob.moveY = 0;
+            } else {
+              const norm = clamp((d - MOVE_DEADZONE) / (MAX_JOY - MOVE_DEADZONE), 0, 1);
+              const curved = Math.pow(norm, 1.3);
+              mob.moveX = Math.cos(a) * curved;
+              mob.moveY = Math.sin(a) * curved;
+            }
+          }
+        }, { passive: false });
+
+        const endMove = (e) => {
+          for (const t of e.changedTouches) {
+            if (t.identifier !== moveTid) continue;
+            moveTid = null; mob.moveX = 0; mob.moveY = 0;
+            moveKnob.style.transform = 'translate(-50%, -50%)';
+            applyCustomLayout(); // Snap back cleanly to user's customized anchor
+          }
+        };
+        joyLeft.addEventListener('touchend', endMove);
+        joyLeft.addEventListener('touchcancel', endMove);
+      }
 
       function getAutoAim(p) {
         const range = getHookRange(p);
@@ -1388,74 +1767,94 @@
         return best ? Math.atan2(best.y - p.y, best.x - p.x) : p.angle;
       }
 
-      hookPad.addEventListener('touchstart', (e) => {
-        if (state.mode !== 'PLAYING') return;
-        e.preventDefault(); SFX.init();
-        if (hookTid !== null) return;
-        const t = e.changedTouches[0];
-        const r = hookPad.getBoundingClientRect();
-        hookTid = t.identifier;
-        hookOrg = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-        mob.aiming = true; mob.aimCancel = false; mob.dragDist = 0;
-        const me = state.players[0];
-        if (me) mob.aimAngle = getAutoAim(me);
-        cancelZone.classList.add('active');
-      }, { passive: false });
-
-      hookPad.addEventListener('touchmove', (e) => {
-        if (state.mode !== 'PLAYING') return;
-        e.preventDefault();
-        for (const t of e.changedTouches) {
-          if (t.identifier !== hookTid) continue;
-          const dx = t.clientX - hookOrg.x, dy = t.clientY - hookOrg.y;
-          const d = Math.hypot(dx, dy);
-          const c = Math.min(d, MAX_JOY);
-          const a = Math.atan2(dy, dx);
-          hookKnob.style.transform = `translate(calc(-50% + ${Math.cos(a) * c}px), calc(-50% + ${Math.sin(a) * c}px))`;
-          mob.dragDist = d;
-          if (d > 14) {
-            mob.aimAngle = a;
-            const me = state.players[0];
-            if (me) me.angle = a;
+      if (hookPad && hookKnob && cancelZone) {
+        hookPad.addEventListener('touchstart', (e) => {
+          if (state.mode !== 'PLAYING' || state.paused || state.layoutEditMode) return;
+          e.preventDefault(); SFX.init();
+          if (hookTid !== null) return;
+          const t = e.changedTouches[0];
+          const r = hookPad.getBoundingClientRect();
+          hookTid = t.identifier;
+          hookOrg = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+          mob.aiming = true; mob.aimCancel = false; mob.dragDist = 0;
+          mob.aimHistory = [];
+          const me = state.players[0];
+          if (me) {
+            const autoA = getAutoAim(me);
+            mob.aimAngle = autoA;
+            mob.targetAimAngle = autoA;
+            mob.aimHistory.push({ t: performance.now(), a: autoA });
           }
-          const cr = cancelZone.getBoundingClientRect();
-          const over = t.clientX >= cr.left - 14 && t.clientX <= cr.right + 14 && t.clientY >= cr.top - 14 && t.clientY <= cr.bottom + 14;
-          mob.aimCancel = over;
-          cancelZone.classList.toggle('hovered', over);
-        }
-      }, { passive: false });
+          hookPad.classList.add('aiming');
+          cancelZone.classList.add('active');
+        }, { passive: false });
 
-      const endHook = (e) => {
-        for (const t of e.changedTouches) {
-          if (t.identifier !== hookTid) continue;
-          hookTid = null;
-          if (mob.aiming && !mob.aimCancel && state.mode === 'PLAYING') {
-            const me = state.players[0];
-            if (me && me.alive && me.stunTimer <= 0 && me.hookCd <= 0) {
-              const ang = mob.dragDist > 14 ? mob.aimAngle : getAutoAim(me);
-              me.angle = ang;
-              fireHook(me, ang);
+        hookPad.addEventListener('touchmove', (e) => {
+          if (state.mode !== 'PLAYING' || state.paused || state.layoutEditMode) return;
+          e.preventDefault();
+          for (const t of e.changedTouches) {
+            if (t.identifier !== hookTid) continue;
+            const dx = t.clientX - hookOrg.x, dy = t.clientY - hookOrg.y;
+            const d = Math.hypot(dx, dy);
+            const c = Math.min(d, MAX_HOOK_JOY);
+            const a = Math.atan2(dy, dx);
+            hookKnob.style.transform = `translate(calc(-50% + ${Math.cos(a) * c}px), calc(-50% + ${Math.sin(a) * c}px))`;
+            mob.dragDist = d;
+            if (d > HOOK_DEADZONE) {
+              mob.targetAimAngle = a;
             }
+            const cr = cancelZone.getBoundingClientRect();
+            const over = t.clientX >= cr.left - 14 && t.clientX <= cr.right + 14 &&
+                         t.clientY >= cr.top - 14 && t.clientY <= cr.bottom + 14;
+            mob.aimCancel = over;
+            cancelZone.classList.toggle('hovered', over);
           }
-          mob.aiming = false; mob.aimCancel = false;
-          hookKnob.style.transform = 'translate(-50%, -50%)';
-          cancelZone.classList.remove('active', 'hovered');
-        }
-      };
-      hookPad.addEventListener('touchend', endHook);
-      hookPad.addEventListener('touchcancel', endHook);
+        }, { passive: false });
+
+        const endHook = (e) => {
+          for (const t of e.changedTouches) {
+            if (t.identifier !== hookTid) continue;
+            hookTid = null;
+            if (mob.aiming && !mob.aimCancel && state.mode === 'PLAYING' && !state.paused && !state.layoutEditMode) {
+              const me = state.players[0];
+              if (me && me.alive && me.stunTimer <= 0 && me.hookCd <= 0) {
+                let ang = getAutoAim(me);
+                if (mob.dragDist > HOOK_DEADZONE) {
+                  // Release jitter filter: pick angle from ~35ms prior
+                  const targetT = performance.now() - 35;
+                  ang = mob.aimAngle;
+                  for (let k = mob.aimHistory.length - 1; k >= 0; k--) {
+                    if (mob.aimHistory[k].t <= targetT) {
+                      ang = mob.aimHistory[k].a;
+                      break;
+                    }
+                  }
+                }
+                me.angle = ang;
+                fireHook(me, ang);
+              }
+            }
+            mob.aiming = false; mob.aimCancel = false; mob.aimHistory = [];
+            hookKnob.style.transform = 'translate(-50%, -50%)';
+            hookPad.classList.remove('aiming');
+            cancelZone.classList.remove('active', 'hovered');
+          }
+        };
+        hookPad.addEventListener('touchend', endHook);
+        hookPad.addEventListener('touchcancel', endHook);
+      }
 
       function bindWheelBtn(id, fn) {
         const el = document.getElementById(id);
         if (!el) return;
         el.addEventListener('touchstart', (e) => {
-          if (state.mode !== 'PLAYING') return;
+          if (state.mode !== 'PLAYING' || state.paused || state.layoutEditMode) return;
           e.preventDefault(); SFX.init();
           const me = state.players[0];
           if (me && me.alive) fn(me);
         }, { passive: false });
         el.addEventListener('click', () => {
-          if (state.mode !== 'PLAYING') return;
+          if (state.mode !== 'PLAYING' || state.paused || state.layoutEditMode) return;
           SFX.init();
           const me = state.players[0];
           if (me && me.alive) fn(me);
@@ -1466,7 +1865,7 @@
       bindWheelBtn('btn-flash', castFlash);
 
       // =========================================================================
-      // 7. COMBAT, SKILLS & SAFE TELEPORTS
+      // 9. COMBAT, SKILLS & SAFE TELEPORTS
       // =========================================================================
       function addParticles(x, y, color, n = 12, spd = 190) {
         for (let i = 0; i < n; i++) {
@@ -1493,12 +1892,15 @@
 
         state.hooks.push({
           owner,
-          x: owner.x + Math.cos(angle) * (owner.radius + 10),
-          y: owner.y + Math.sin(angle) * (owner.radius + 10),
+          x: owner.x + Math.cos(angle) * (owner.radius + 12),
+          y: owner.y + Math.sin(angle) * (owner.radius + 12),
           vx: Math.cos(angle) * CONFIG.HOOK_SPEED,
           vy: Math.sin(angle) * CONFIG.HOOK_SPEED,
           angle, traveled: 0, maxRange: range,
-          returning: false, grabbed: null,
+          phase: 'flying',
+          latchTimer: 0,
+          latchMax: CONFIG.HOOK_LATCH_TIME,
+          grabbed: null,
           bounces: opts.bounces || 0,
           remoteTimer: opts.remote ? 1.2 : 0,
           color: opts.color || (owner.team === 'blue' ? '#38bdf8' : '#fb923c')
@@ -1510,7 +1912,7 @@
         p.smashCd = CONFIG.SMASH_CD;
         p.revealTimer = 1.2;
         SFX.smash();
-        state.shake = Math.max(state.shake, 6);
+        state.shake = Math.max(state.shake, 4);
         state.aoes.push({ type: 'smashWave', x: p.x, y: p.y, r: CONFIG.SMASH_RANGE, timer: 0.28, maxTimer: 0.28, color: '#fb923c' });
         addParticles(p.x, p.y, '#fb923c', 18, 220);
 
@@ -1543,17 +1945,14 @@
         let tx = p.x + dx * CONFIG.FLASH_DIST;
         let ty = p.y + dy * CONFIG.FLASH_DIST;
 
-        // Safe Flash across the River: check if raw destination lands inside a River AABB
         if (isPointInAnyRiverAABB(tx, ty)) {
           const crossedCenter = (startX < CONFIG.RIVER_CENTER_X && tx >= CONFIG.RIVER_CENTER_X && dx > 0) ||
                                 (startX > CONFIG.RIVER_CENTER_X && tx <= CONFIG.RIVER_CENTER_X && dx < 0);
           if (crossedCenter) {
-            // Snap cleanly to the FAR bank
             tx = startX < CONFIG.RIVER_CENTER_X
               ? CONFIG.RIVER_X + CONFIG.RIVER_W + p.radius + 4
               : CONFIG.RIVER_X - p.radius - 4;
           } else {
-            // Snap cleanly to the NEAR bank
             tx = startX < CONFIG.RIVER_CENTER_X
               ? CONFIG.RIVER_X - p.radius - 4
               : CONFIG.RIVER_X + CONFIG.RIVER_W + p.radius + 4;
@@ -1630,7 +2029,7 @@
               if (!e.alive || e.team === p.team || e.invulnTimer > 0) continue;
               if (dist(tx, ty, e.x, e.y) <= 140 + e.radius) {
                 applyDamage(e, p, 35);
-                e.stunTimer = Math.max(e.stunTimer, 0.75);
+                applyStun(e, 1.0);
                 getSafePullDestination(p, e);
               }
             }
@@ -1641,12 +2040,12 @@
             break;
           case 'thunderbolt':
             SFX.thunder();
-            state.thunderFlash = 0.5;
-            state.shake = 14;
+            state.thunderFlash = 0.45;
+            state.shake = Math.max(state.shake, 6);
             announce('⚡ 썬더볼트!', `${p.name}이(가) 맵 전체 적을 기절시켰습니다!`, '#facc15', 2.0);
             for (const e of state.players) {
               if (!e.alive || e.team === p.team || e.invulnTimer > 0) continue;
-              e.stunTimer = Math.max(e.stunTimer, 1.1);
+              applyStun(e, 1.15);
               applyDamage(e, p, 22);
               state.bolts.push({ x: e.x, y: e.y, timer: 0.4 });
               addFloat(e.x, e.y - e.radius - 16, 'STUNNED!', '#facc15', 15);
@@ -1685,6 +2084,8 @@
         victim.hp = 0;
         victim.deaths++;
         victim.pulledBy = null;
+        victim.stunTimer = 0;
+        victim.stunMax = 0;
         victim.respawnTimer = 3.0 + victim.stacks * 0.5;
         victim.stacks = Math.floor(victim.stacks / 2);
         syncStacks(victim);
@@ -1751,15 +2152,15 @@
       }
 
       // =========================================================================
-      // 8. BOT AI
+      // 10. BOT AI (BALANCED NORMAL PRESET)
       // =========================================================================
       function updateBot(bot, dt) {
-        const diff = CONFIG.DIFF[state.difficulty];
+        const ai = CONFIG.BOT_AI;
         bot.aiTimer -= dt;
 
         for (const h of state.hooks) {
-          if (h.owner.team === bot.team || h.returning) continue;
-          if (dist(bot.x, bot.y, h.x, h.y) < 220 && Math.random() < diff.dodge * dt * 6) {
+          if (h.owner.team === bot.team || h.phase !== 'flying') continue;
+          if (dist(bot.x, bot.y, h.x, h.y) < 220 && Math.random() < ai.dodge * dt * 6) {
             const perp = h.angle + (Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2);
             bot.aiDir = { x: Math.cos(perp), y: Math.sin(perp) };
             bot.aiTimer = 0.35;
@@ -1814,13 +2215,13 @@
         if (target) {
           const d = dist(bot.x, bot.y, target.x, target.y);
           const lead = d / CONFIG.HOOK_SPEED;
-          const px = target.x + (target.vx || 0) * lead * 0.68;
-          const py = target.y + (target.vy || 0) * lead * 0.68;
+          const px = target.x + (target.vx || 0) * lead * 0.65;
+          const py = target.y + (target.vy || 0) * lead * 0.65;
           const aim = Math.atan2(py - bot.y, px - bot.x);
           bot.angle = aim;
 
           if (bot.hookCd <= 0 && d < range * 0.95) {
-            fireHook(bot, aim + (Math.random() * 2 - 1) * diff.err);
+            fireHook(bot, aim + (Math.random() * 2 - 1) * ai.err);
           }
 
           if (bot.aiTimer <= 0) {
@@ -1838,15 +2239,35 @@
       }
 
       // =========================================================================
-      // 9. MAIN UPDATE LOOP
+      // 11. MAIN UPDATE LOOP
       // =========================================================================
       function update(dt) {
-        if (state.mode !== 'PLAYING') return;
+        if (state.mode !== 'PLAYING' || state.paused || state.layoutEditMode) return;
 
         if (state.hitstop > 0) { state.hitstop -= dt; return; }
-        if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 42);
+        if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 36);
         if (state.thunderFlash > 0) state.thunderFlash = Math.max(0, state.thunderFlash - dt);
         if (state.announcer) { state.announcer.timer -= dt; if (state.announcer.timer <= 0) state.announcer = null; }
+
+        // Tuned Hook Aim Sensitivity (Sweet Spot: 7.8 rad/s * user sensitivity, smooth ramp past 45% drag)
+        if (mob.enabled && mob.aiming) {
+          if (mob.dragDist > HOOK_DEADZONE) {
+            const pullFactor = clamp((mob.dragDist - HOOK_DEADZONE) / (MAX_HOOK_JOY - HOOK_DEADZONE), 0, 1);
+            const curveMult = pullFactor >= 0.45 ? 1.0 : lerp(0.58, 1.0, pullFactor / 0.45);
+            const maxStep = BASE_AIM_TURN_SPEED * customSettings.hookSensitivity * curveMult * dt;
+            let diff = mob.targetAimAngle - mob.aimAngle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            mob.aimAngle += clamp(diff, -maxStep, maxStep);
+            const me0 = state.players[0];
+            if (me0 && me0.alive) me0.angle = mob.aimAngle;
+          }
+          const nowMs = performance.now();
+          mob.aimHistory.push({ t: nowMs, a: mob.aimAngle });
+          while (mob.aimHistory.length > 16 || (mob.aimHistory.length > 2 && nowMs - mob.aimHistory[0].t > 140)) {
+            mob.aimHistory.shift();
+          }
+        }
 
         if (!state.suddenDeath) {
           state.timeLeft -= dt;
@@ -1870,7 +2291,7 @@
             state.crabs.push({
               x: CONFIG.RIVER_X + 36 + Math.random() * (CONFIG.RIVER_W - 72),
               y: Math.random() < 0.5 ? 100 : CONFIG.WORLD_H - 100,
-              vy: Math.random() < 0.5 ? 60 : -60,
+              vy: Math.random() < 0.5 ? 55 : -55,
               r: 22, hp: 1, maxHp: 1, gold: false
             });
           }
@@ -1882,7 +2303,7 @@
             state.crabs.push({
               x: CONFIG.RIVER_CENTER_X,
               y: CONFIG.WORLD_H / 2,
-              vy: 42, r: 30, hp: 3, maxHp: 3, gold: true
+              vy: 40, r: 30, hp: 3, maxHp: 3, gold: true
             });
             SFX.gold();
             announce('🦀 골드 크랩 등장!', '강 중앙에서 영웅 스킬을 쟁탈하세요! (체력 3)', '#facc15', 3.0);
@@ -1906,14 +2327,17 @@
             if (p.respawnTimer <= 0) {
               const sp = CONFIG.SPAWNS[p.team][p.spawnIdx];
               p.x = sp.x; p.y = sp.y; p.hp = p.maxHp;
-              p.alive = true; p.invulnTimer = 1.5; p.stunTimer = 0; p.slowTimer = 0;
+              p.alive = true; p.invulnTimer = 1.5; p.stunTimer = 0; p.stunMax = 0; p.slowTimer = 0;
               resolveEntityCollisions(p);
               addParticles(p.x, p.y, '#e0f2fe', 18, 180);
             }
             continue;
           }
           if (p.invulnTimer > 0) p.invulnTimer -= dt;
-          if (p.stunTimer > 0) p.stunTimer -= dt;
+          if (p.stunTimer > 0) {
+            p.stunTimer = Math.max(0, p.stunTimer - dt);
+            if (p.stunTimer === 0) p.stunMax = 0;
+          }
           if (p.slowTimer > 0) p.slowTimer -= dt;
           if (p.reflectTimer > 0) p.reflectTimer -= dt;
           if (p.revealTimer > 0) p.revealTimer -= dt;
@@ -1946,7 +2370,9 @@
                 const s = l > 1 ? 1 / l : 1;
                 p.vx = mx * s * spd; p.vy = my * s * spd;
                 if (mob.enabled && !mob.aiming) p.angle = Math.atan2(p.vy, p.vx);
-              } else { p.vx = 0; p.vy = 0; }
+              } else {
+                p.vx = 0; p.vy = 0;
+              }
               if (!mob.enabled) {
                 const w = screenToWorld(mouse.sx, mouse.sy);
                 p.angle = Math.atan2(w.y - p.y, w.x - p.x);
@@ -1954,13 +2380,11 @@
             } else {
               updateBot(p, dt);
             }
-            // Apply velocity and run 3-iteration continuous depenetration (never revert to oldX/oldY)
             p.x += p.vx * dt;
             p.y += p.vy * dt;
             resolveEntityCollisions(p);
             if (Math.hypot(p.vx, p.vy) > 15) p.walkPhase += dt * 11;
           } else {
-            // Even while stunned, ensure entity is cleanly outside any obstacle
             resolveEntityCollisions(p);
           }
 
@@ -1985,11 +2409,10 @@
           }
         }
 
-        // Hooks
+        // Hooks (3-Phase: 'flying' -> 'latched' -> 'returning')
         for (let i = state.hooks.length - 1; i >= 0; i--) {
           const h = state.hooks[i];
           if (!h.owner.alive) {
-            // Pull aborted mid-flight: safely depenetrate grabbed target out of river!
             if (h.grabbed && h.grabbed.pulledBy === h) {
               h.grabbed.pulledBy = null;
               resolveEntityCollisions(h.grabbed);
@@ -1997,7 +2420,7 @@
             state.hooks.splice(i, 1); continue;
           }
 
-          if (!h.returning) {
+          if (h.phase === 'flying') {
             if (h.remoteTimer > 0) {
               h.remoteTimer -= dt;
               const targetA = h.owner.isHuman
@@ -2006,7 +2429,7 @@
               let diff = targetA - h.angle;
               while (diff > Math.PI) diff -= Math.PI * 2;
               while (diff < -Math.PI) diff += Math.PI * 2;
-              h.angle += clamp(diff, -3.4 * dt, 3.4 * dt);
+              h.angle += clamp(diff, -2.5 * dt, 2.5 * dt);
               h.vx = Math.cos(h.angle) * CONFIG.HOOK_SPEED;
               h.vy = Math.sin(h.angle) * CONFIG.HOOK_SPEED;
             }
@@ -2015,8 +2438,8 @@
             h.x += sx; h.y += sy;
             h.traveled += Math.hypot(sx, sy);
 
-            if (Math.random() < 0.45) {
-              state.particles.push({ x: h.x, y: h.y, vx: (Math.random()-0.5)*70, vy: (Math.random()-0.5)*70, r: 2.5, color: h.color, life: 0.18, maxLife: 0.18 });
+            if (Math.random() < 0.55) {
+              state.particles.push({ x: h.x, y: h.y, vx: (Math.random() - 0.5) * 75, vy: (Math.random() - 0.5) * 75, r: 3.4, color: h.color, life: 0.22, maxLife: 0.22 });
             }
 
             if (h.x < CONFIG.WALL_W || h.x > CONFIG.WORLD_W - CONFIG.WALL_W || h.y < 20 || h.y > CONFIG.WORLD_H - 20) {
@@ -2026,13 +2449,13 @@
                 if (h.y < 20 || h.y > CONFIG.WORLD_H - 20) h.vy = -h.vy;
                 h.angle = Math.atan2(h.vy, h.vx);
                 SFX.clang();
-              } else h.returning = true;
+              } else h.phase = 'returning';
             }
 
-            if (!h.returning) {
+            if (h.phase === 'flying') {
               for (const rk of CONFIG.ROCKS) {
                 const d = dist(h.x, h.y, rk.x, rk.y);
-                if (d < rk.r + CONFIG.HOOK_R) {
+                if (d < rk.r + CONFIG.HOOK_R * 0.85) {
                   if (h.bounces > 0) {
                     h.bounces--;
                     const nx = (h.x - rk.x) / (d || 1), ny = (h.y - rk.y) / (d || 1);
@@ -2041,22 +2464,22 @@
                     h.angle = Math.atan2(h.vy, h.vx);
                     SFX.clang(); addParticles(h.x, h.y, '#cbd5e1', 8, 130);
                   } else {
-                    h.returning = true; SFX.clang(); addParticles(h.x, h.y, '#cbd5e1', 8, 130);
+                    h.phase = 'returning'; SFX.clang(); addParticles(h.x, h.y, '#cbd5e1', 8, 130);
                   }
                   break;
                 }
               }
             }
 
-            if (!h.returning) {
+            if (h.phase === 'flying') {
               for (const ch of state.chests) {
                 if (ch.alive && dist(h.x, h.y, ch.x, ch.y) < 24 + CONFIG.HOOK_R) {
-                  openChest(ch, h.owner); h.returning = true; break;
+                  openChest(ch, h.owner); h.phase = 'returning'; break;
                 }
               }
             }
 
-            if (!h.returning) {
+            if (h.phase === 'flying') {
               for (let ci = state.crabs.length - 1; ci >= 0; ci--) {
                 const c = state.crabs[ci];
                 if (dist(h.x, h.y, c.x, c.y) < c.r + CONFIG.HOOK_R) {
@@ -2076,12 +2499,12 @@
                   } else {
                     addFloat(c.x, c.y - 26, `HP ${c.hp}/${c.maxHp}`, '#facc15', 15);
                   }
-                  h.returning = true; break;
+                  h.phase = 'returning'; break;
                 }
               }
             }
 
-            if (!h.returning) {
+            if (h.phase === 'flying') {
               for (const p of state.players) {
                 if (!p.alive || p.id === h.owner.id) continue;
                 if (dist(h.x, h.y, p.x, p.y) < p.radius + CONFIG.HOOK_R) {
@@ -2092,21 +2515,39 @@
                     h.angle = Math.atan2(h.vy, h.vx); h.traveled = 0;
                     break;
                   }
-                  // If target was already being pulled by another hook, cleanly override
                   if (p.pulledBy && p.pulledBy !== h) {
                     p.pulledBy.grabbed = null;
                   }
-                  h.grabbed = p; h.returning = true; p.pulledBy = h;
-                  SFX.hit();
+                  h.grabbed = p;
+                  h.x = p.x; h.y = p.y;
+                  p.pulledBy = h;
+
                   if (p.team !== h.owner.team) {
+                    h.phase = 'latched';
+                    h.latchTimer = CONFIG.HOOK_LATCH_TIME;
+                    h.latchMax = CONFIG.HOOK_LATCH_TIME;
                     h.owner.hooksHit++;
+                    p.stunTimer = CONFIG.HOOK_LATCH_TIME;
+                    p.stunMax = CONFIG.HOOK_LATCH_TIME;
                     applyDamage(p, h.owner, CONFIG.HOOK_DMG);
-                    p.stunTimer = Math.max(p.stunTimer, CONFIG.HOOK_STUN);
-                    state.hitstop = 0.05;
-                    state.shake = 10;
-                    addParticles(p.x, p.y, '#fef08a', 18, 230);
-                    addFloat(p.x, p.y - p.radius - 16, 'STUNNED!', '#facc15', 14);
+
+                    SFX.latch();
+                    state.hitstop = 0.04;
+                    state.shake = Math.max(state.shake, 5.5);
+                    state.aoes.push({ type: 'latchRing', x: p.x, y: p.y, r: p.radius + 46, timer: 0.28, maxTimer: 0.28, color: '#fde047' });
+                    addParticles(p.x, p.y, '#fef08a', 24, 260);
+                    addParticles(p.x, p.y, '#38bdf8', 10, 190);
+                    addFloat(p.x, p.y - p.radius - 22, '⛓️ 똭!', '#fde047', 21);
+
+                    if (!p.alive) {
+                      h.grabbed = null;
+                      h.phase = 'returning';
+                    }
                   } else {
+                    h.phase = 'latched';
+                    h.latchTimer = CONFIG.HOOK_ALLY_LATCH;
+                    h.latchMax = CONFIG.HOOK_ALLY_LATCH;
+                    SFX.hit();
                     addFloat(p.x, p.y - p.radius - 18, '💙 구출!', '#7dd3fc', 16);
                     if (h.owner.isHuman) announce('💙 구출 성공!', `${p.name}을(를) 안전하게 끌어왔습니다!`, '#38bdf8', 1.5);
                   }
@@ -2114,16 +2555,48 @@
                 }
               }
             }
-            if (h.traveled >= h.maxRange) h.returning = true;
+            if (h.phase === 'flying' && h.traveled >= h.maxRange) h.phase = 'returning';
+          } else if (h.phase === 'latched') {
+            h.latchTimer -= dt;
+            if (!h.grabbed || !h.grabbed.alive || h.grabbed.pulledBy !== h) {
+              h.grabbed = null;
+              h.phase = 'returning';
+            } else {
+              h.x = h.grabbed.x;
+              h.y = h.grabbed.y;
+              h.angle = Math.atan2(h.y - h.owner.y, h.x - h.owner.x);
+              if (Math.random() < 0.65) {
+                const tSpark = Math.random();
+                state.particles.push({
+                  x: lerp(h.owner.x, h.x, tSpark),
+                  y: lerp(h.owner.y, h.y, tSpark),
+                  vx: (Math.random() - 0.5) * 110,
+                  vy: (Math.random() - 0.5) * 110,
+                  r: 2.8,
+                  color: '#fef08a',
+                  life: 0.16,
+                  maxLife: 0.16
+                });
+              }
+              if (h.latchTimer <= 0) {
+                SFX.yank();
+                h.phase = 'returning';
+              }
+            }
           } else {
             const dx = h.owner.x - h.x, dy = h.owner.y - h.y;
             const d = Math.hypot(dx, dy);
-            const retSpd = CONFIG.HOOK_SPEED * 1.18;
+            const retSpd = CONFIG.HOOK_SPEED * CONFIG.HOOK_RETURN_MULT;
             if (d <= retSpd * dt + h.owner.radius) {
               if (h.grabbed && h.grabbed.pulledBy === h) {
                 const p = h.grabbed;
                 getSafePullDestination(h.owner, p);
-                if (p.team !== h.owner.team) p.stunTimer = Math.max(p.stunTimer, CONFIG.HOOK_STUN);
+                if (p.team !== h.owner.team && p.alive) {
+                  if (p.stunTimer < CONFIG.HOOK_ARRIVE_STUN) {
+                    p.stunTimer = CONFIG.HOOK_ARRIVE_STUN;
+                    p.stunMax = Math.max(p.stunMax, CONFIG.HOOK_ARRIVE_STUN);
+                  }
+                }
               }
               state.hooks.splice(i, 1);
             } else {
@@ -2142,13 +2615,13 @@
           a.timer -= dt;
           if (a.timer <= 0) {
             if (a.type === 'stunSmash') {
-              SFX.thunder(); state.shake = 11;
+              SFX.thunder(); state.shake = Math.max(state.shake, 5.5);
               addParticles(a.x, a.y, '#facc15', 28, 250);
               for (const e of state.players) {
                 if (!e.alive || e.team === a.owner.team || e.invulnTimer > 0) continue;
                 if (dist(a.x, a.y, e.x, e.y) <= a.r + e.radius) {
                   applyDamage(e, a.owner, 30);
-                  e.stunTimer = Math.max(e.stunTimer, 1.0);
+                  applyStun(e, 1.1);
                   e.x = lerp(e.x, a.x, 0.75);
                   e.y = lerp(e.y, a.y, 0.75);
                   resolveEntityCollisions(e);
@@ -2174,29 +2647,22 @@
           if (ft.life <= 0) state.floatTexts.splice(i, 1);
         }
 
-        // Smooth Tracking Camera
+        // Calm, Zero-Shift Centered Tracking Camera
         const me = state.players[0];
         if (me) {
-          let lookX = 0, lookY = 0;
-          if (me.alive) {
-            const aimA = mob.enabled ? (mob.aiming ? mob.aimAngle : me.angle) : me.angle;
-            const lookAmt = mob.aiming ? 90 : 38;
-            lookX = Math.cos(aimA) * lookAmt;
-            lookY = Math.sin(aimA) * lookAmt;
-          }
           const halfW = (cam.viewW / 2) / cam.zoom;
           const halfH = (cam.viewH / 2) / cam.zoom;
-          const targetX = clamp(me.x + lookX, halfW, Math.max(halfW, CONFIG.WORLD_W - halfW));
-          const targetY = clamp(me.y + lookY, halfH, Math.max(halfH, CONFIG.WORLD_H - halfH));
-          cam.x = lerp(cam.x, targetX, Math.min(1, dt * 7.5));
-          cam.y = lerp(cam.y, targetY, Math.min(1, dt * 7.5));
+          const targetX = clamp(me.x, halfW, Math.max(halfW, CONFIG.WORLD_W - halfW));
+          const targetY = clamp(me.y, halfH, Math.max(halfH, CONFIG.WORLD_H - halfH));
+          cam.x = lerp(cam.x, targetX, Math.min(1, dt * 5.5));
+          cam.y = lerp(cam.y, targetY, Math.min(1, dt * 5.5));
         }
 
         syncHUD();
       }
 
       // =========================================================================
-      // 10. RENDERING (2.5D ARENA, STYLIZED BRAWLERS, VFX, MINIMAP)
+      // 12. RENDERING
       // =========================================================================
       function render() {
         ctx.save();
@@ -2205,7 +2671,7 @@
 
         ctx.translate(cam.viewW / 2, cam.viewH / 2);
         ctx.scale(cam.zoom, cam.zoom);
-        if (state.shake > 0) {
+        if (state.shake > 0 && !state.paused) {
           ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
         }
         ctx.translate(-cam.x, -cam.y);
@@ -2261,7 +2727,6 @@
         drawWall(0);
         drawWall(CONFIG.WORLD_W - CONFIG.WALL_W);
 
-        // River
         const rGrad = ctx.createLinearGradient(CONFIG.RIVER_X, 0, CONFIG.RIVER_X + CONFIG.RIVER_W, 0);
         rGrad.addColorStop(0, '#075985');
         rGrad.addColorStop(0.5, '#0284c7');
@@ -2282,7 +2747,6 @@
           ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx, ry + 38); ctx.stroke();
         }
 
-        // Bridges (120px wide)
         for (const b of CONFIG.BRIDGES) {
           ctx.fillStyle = 'rgba(0,0,0,0.35)';
           ctx.fillRect(b.x, b.y + 8, b.w, b.h);
@@ -2295,7 +2759,6 @@
           ctx.strokeRect(b.x, b.y, b.w, b.h);
         }
 
-        // Rocks
         for (const rk of CONFIG.ROCKS) {
           ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
           ctx.beginPath(); ctx.arc(rk.x + 6, rk.y + 9, rk.r, 0, Math.PI * 2); ctx.fill();
@@ -2383,18 +2846,30 @@
         for (const a of state.aoes) {
           const prog = 1 - a.timer / a.maxTimer;
           ctx.save();
-          ctx.fillStyle = a.type === 'stunSmash' ? 'rgba(250,204,21,0.22)' : 'rgba(251,146,60,0.24)';
-          ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = a.color;
-          ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.arc(a.x, a.y, a.r * prog, 0, Math.PI * 2); ctx.stroke();
+          if (a.type === 'latchRing') {
+            ctx.globalAlpha = clamp(1 - prog, 0, 1);
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 6 * (1 - prog * 0.6);
+            ctx.shadowColor = '#facc15';
+            ctx.shadowBlur = 14;
+            ctx.beginPath(); ctx.arc(a.x, a.y, a.r * (0.35 + prog * 0.65), 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(a.x, a.y, a.r * (0.2 + prog * 0.5), 0, Math.PI * 2); ctx.stroke();
+          } else {
+            ctx.fillStyle = a.type === 'stunSmash' ? 'rgba(250,204,21,0.22)' : 'rgba(251,146,60,0.24)';
+            ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = a.color;
+            ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(a.x, a.y, a.r * prog, 0, Math.PI * 2); ctx.stroke();
+          }
           ctx.restore();
         }
       }
 
       function drawAimBeam() {
         const me = state.players[0];
-        if (!me || !me.alive || state.mode !== 'PLAYING') return;
+        if (!me || !me.alive || state.mode !== 'PLAYING' || state.layoutEditMode) return;
         const show = mob.enabled ? mob.aiming : true;
         if (!show) return;
         const ang = mob.enabled ? mob.aimAngle : me.angle;
@@ -2402,13 +2877,20 @@
 
         ctx.save();
         if (mob.enabled) {
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.32)';
           ctx.lineWidth = 2;
           ctx.beginPath(); ctx.arc(me.x, me.y, range, 0, Math.PI * 2); ctx.stroke();
         }
-        ctx.strokeStyle = mob.aimCancel ? 'rgba(239, 68, 68, 0.85)' : 'rgba(56, 189, 248, 0.65)';
-        ctx.lineWidth = mob.enabled ? 8 : 4;
+        ctx.strokeStyle = mob.aimCancel ? 'rgba(239, 68, 68, 0.78)' : 'rgba(56, 189, 248, 0.34)';
+        ctx.lineWidth = mob.enabled ? 22 : 14;
         ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(me.x, me.y);
+        ctx.lineTo(me.x + Math.cos(ang) * range, me.y + Math.sin(ang) * range);
+        ctx.stroke();
+
+        ctx.strokeStyle = mob.aimCancel ? 'rgba(254, 202, 202, 0.92)' : 'rgba(186, 230, 253, 0.85)';
+        ctx.lineWidth = mob.enabled ? 4 : 3;
         ctx.setLineDash([16, 12]);
         ctx.beginPath();
         ctx.moveTo(me.x, me.y);
@@ -2419,40 +2901,88 @@
 
       function drawHooks() {
         for (const h of state.hooks) {
+          const isLatched = h.phase === 'latched';
+          const jx = (isLatched && !state.paused) ? (Math.random() - 0.5) * 5 : 0;
+          const jy = (isLatched && !state.paused) ? (Math.random() - 0.5) * 5 : 0;
+          const hx = h.x + jx;
+          const hy = h.y + jy;
+          const chainColor = isLatched ? '#fef08a' : h.color;
+
           ctx.save();
-          ctx.shadowColor = h.color;
-          ctx.shadowBlur = 14;
+          ctx.shadowColor = chainColor;
+          ctx.shadowBlur = isLatched ? 24 : 16;
+
           ctx.strokeStyle = '#0f172a';
-          ctx.lineWidth = 7;
-          ctx.beginPath(); ctx.moveTo(h.owner.x, h.owner.y); ctx.lineTo(h.x, h.y); ctx.stroke();
+          ctx.lineWidth = isLatched ? 14 : 12;
+          ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(h.owner.x, h.owner.y); ctx.lineTo(hx, hy); ctx.stroke();
 
-          ctx.strokeStyle = h.color;
-          ctx.lineWidth = 3.5;
-          ctx.beginPath(); ctx.moveTo(h.owner.x, h.owner.y); ctx.lineTo(h.x, h.y); ctx.stroke();
+          ctx.strokeStyle = chainColor;
+          ctx.lineWidth = isLatched ? 8 : 6.5;
+          ctx.beginPath(); ctx.moveTo(h.owner.x, h.owner.y); ctx.lineTo(hx, hy); ctx.stroke();
 
-          ctx.translate(h.x, h.y);
+          const dx = hx - h.owner.x;
+          const dy = hy - h.owner.y;
+          const len = Math.hypot(dx, dy);
+          if (len > 22) {
+            const ux = dx / len, uy = dy / len;
+            const ang = Math.atan2(dy, dx);
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = isLatched ? '#ffffff' : '#f8fafc';
+            for (let d = 22; d < len - 14; d += 22) {
+              ctx.save();
+              ctx.translate(h.owner.x + ux * d, h.owner.y + uy * d);
+              ctx.rotate(ang);
+              ctx.beginPath();
+              ctx.ellipse(0, 0, 5.5, 2.8, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+
+          ctx.translate(hx, hy);
           ctx.rotate(h.angle);
-          ctx.fillStyle = '#ffffff';
-          ctx.strokeStyle = h.color;
-          ctx.lineWidth = 3;
+          ctx.shadowColor = chainColor;
+          ctx.shadowBlur = isLatched ? 24 : 16;
+          ctx.fillStyle = isLatched ? '#fef9c3' : '#e2e8f0';
+          ctx.strokeStyle = chainColor;
+          ctx.lineWidth = 3.5;
           ctx.beginPath();
-          ctx.moveTo(18, 0);
-          ctx.lineTo(-9, -13);
-          ctx.lineTo(-4, 0);
-          ctx.lineTo(-9, 13);
+          ctx.moveTo(27, 0);
+          ctx.lineTo(-13, -19);
+          ctx.lineTo(-5, 0);
+          ctx.lineTo(-13, 19);
           ctx.closePath();
-          ctx.fill(); ctx.stroke();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(20, 0);
+          ctx.lineTo(-3, -8);
+          ctx.lineTo(1, 0);
+          ctx.lineTo(-3, 8);
+          ctx.closePath();
+          ctx.fill();
+
           ctx.restore();
         }
       }
 
       function drawPlayers() {
+        const now = performance.now() / 1000;
         for (const p of state.players) {
           if (!p.alive) continue;
           if (!isVisibleToTeam(p, 'blue')) continue;
 
           const inBush = isInBush(p.x, p.y) !== null;
-          const bob = Math.sin(p.walkPhase) * 2.5;
+          const isLatched = p.pulledBy && p.pulledBy.phase === 'latched';
+          const vx = (isLatched && !state.paused) ? (Math.random() - 0.5) * 5 : 0;
+          const vy = (isLatched && !state.paused) ? (Math.random() - 0.5) * 5 : 0;
+          const px = p.x + vx;
+          const py = p.y + vy;
+          const bob = isLatched ? 0 : Math.sin(p.walkPhase) * 2.5;
           const r = p.radius;
 
           ctx.save();
@@ -2461,14 +2991,28 @@
           if (p.stacks >= 3) {
             ctx.strokeStyle = p.team === 'blue' ? 'rgba(56,189,248,0.55)' : 'rgba(248,113,113,0.55)';
             ctx.lineWidth = 4;
-            ctx.beginPath(); ctx.arc(p.x, p.y, r + 9, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(px, py, r + 9, 0, Math.PI * 2); ctx.stroke();
+          }
+
+          if (p.stunTimer > 0) {
+            ctx.save();
+            ctx.strokeStyle = isLatched ? '#ffffff' : '#facc15';
+            ctx.lineWidth = isLatched ? 4.5 : 3.5;
+            ctx.shadowColor = '#facc15';
+            ctx.shadowBlur = 14;
+            ctx.setLineDash([10, 7]);
+            ctx.lineDashOffset = -now * 50;
+            ctx.beginPath();
+            ctx.ellipse(px, py + r * 0.55, r * 1.2, r * 0.72, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
           }
 
           ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
-          ctx.beginPath(); ctx.ellipse(p.x, p.y + r * 0.65, r * 0.95, r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(px, py + r * 0.65, r * 0.95, r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
 
           ctx.save();
-          ctx.translate(p.x, p.y + bob);
+          ctx.translate(px, py + bob);
           ctx.rotate(p.angle);
 
           ctx.fillStyle = p.team === 'blue' ? '#0284c7' : '#dc2626';
@@ -2500,12 +3044,6 @@
             ctx.beginPath(); ctx.arc(p.x, p.y, r + 7, 0, Math.PI * 2); ctx.stroke();
           }
 
-          if (p.stunTimer > 0) {
-            ctx.font = '20px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('💫', p.x, p.y - r - 30);
-          }
-
           const bw = 62, bh = 9;
           const bx = p.x - bw / 2 + 6;
           const by = p.y - r - 22;
@@ -2533,6 +3071,31 @@
           ctx.lineWidth = 3;
           ctx.strokeText(p.name, p.x, by - 8);
           ctx.fillText(p.name, p.x, by - 8);
+
+          if (p.stunTimer > 0) {
+            const stunRatio = p.stunMax > 0 ? clamp(p.stunTimer / p.stunMax, 0, 1) : 1;
+            const sbw = 56, sbh = 6;
+            const sbx = p.x - sbw / 2;
+            const sby = by - 24;
+
+            ctx.font = '900 10px Pretendard, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 3;
+            ctx.strokeText('STUNNED', p.x, sby - 9);
+            ctx.fillStyle = '#fef08a';
+            ctx.fillText('STUNNED', p.x, sby - 9);
+
+            ctx.save();
+            ctx.shadowColor = '#facc15';
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.92)';
+            ctx.fillRect(sbx - 1, sby - 1, sbw + 2, sbh + 2);
+            ctx.fillStyle = isLatched ? '#ffffff' : '#fde047';
+            ctx.fillRect(sbx, sby, sbw * stunRatio, sbh);
+            ctx.restore();
+          }
 
           ctx.restore();
         }
@@ -2610,6 +3173,7 @@
       }
 
       function drawMinimap() {
+        if (!miniCanvas || !mctx) return;
         const mw = miniCanvas.width, mh = miniCanvas.height;
         const sx = mw / CONFIG.WORLD_W, sy = mh / CONFIG.WORLD_H;
         mctx.clearRect(0, 0, mw, mh);
@@ -2648,21 +3212,25 @@
       }
 
       // =========================================================================
-      // 11. HUD SYNC & MATCH LIFECYCLE
+      // 13. HUD SYNC & MATCH LIFECYCLE
       // =========================================================================
       function syncHUD() {
-        document.getElementById('score-blue').textContent = state.scores.blue;
-        document.getElementById('score-red').textContent = state.scores.red;
+        const sb = document.getElementById('score-blue');
+        const sr = document.getElementById('score-red');
+        if (sb) sb.textContent = state.scores.blue;
+        if (sr) sr.textContent = state.scores.red;
 
         const tEl = document.getElementById('match-timer');
-        if (state.suddenDeath) {
-          tEl.textContent = 'SUDDEN';
-          tEl.classList.add('sudden');
-        } else {
-          const m = Math.floor(state.timeLeft / 60);
-          const s = Math.floor(state.timeLeft % 60);
-          tEl.textContent = `0${m}:${s < 10 ? '0' : ''}${s}`;
-          tEl.classList.remove('sudden');
+        if (tEl) {
+          if (state.suddenDeath) {
+            tEl.textContent = 'SUDDEN';
+            tEl.classList.add('sudden');
+          } else {
+            const m = Math.floor(state.timeLeft / 60);
+            const s = Math.floor(state.timeLeft % 60);
+            tEl.textContent = `0${m}:${s < 10 ? '0' : ''}${s}`;
+            tEl.classList.remove('sudden');
+          }
         }
 
         const bDots = document.querySelectorAll('#blue-dots .p-dot');
@@ -2675,12 +3243,18 @@
         const me = state.players[0];
         if (!me) return;
 
-        document.getElementById('stack-pill').textContent = `⚔️ 킬 스택 ${me.stacks}/5`;
+        const stPill = document.getElementById('stack-pill');
+        if (stPill) stPill.textContent = `⚔️ 킬 스택 ${me.stacks}/5`;
+
         const spPill = document.getElementById('super-pill');
-        if (state.teamSuper.blue > 0) {
-          spPill.style.display = 'flex';
-          spPill.textContent = `🔥 슈퍼 훅 ${state.teamSuper.blue.toFixed(1)}s`;
-        } else spPill.style.display = 'none';
+        if (spPill) {
+          if (state.teamSuper.blue > 0) {
+            spPill.style.display = 'flex';
+            spPill.textContent = `🔥 슈퍼 훅 ${state.teamSuper.blue.toFixed(1)}s`;
+          } else {
+            spPill.style.display = 'none';
+          }
+        }
 
         const setCd = (id, val, dec = true) => {
           const el = document.getElementById(id);
@@ -2697,25 +3271,31 @@
 
         const pcSp = document.getElementById('pc-special');
         const mobSp = document.getElementById('btn-skill');
-        mobSp.classList.remove('has-normal', 'has-hero');
+        const pcSpIco = document.getElementById('pc-sp-ico');
+        const pcSpName = document.getElementById('pc-sp-name');
+        const mobSpIco = document.getElementById('mob-sp-ico');
+        const mobSpLbl = document.getElementById('mob-sp-lbl');
+
+        if (mobSp) mobSp.classList.remove('has-normal', 'has-hero');
         if (me.skill) {
-          document.getElementById('pc-sp-ico').textContent = me.skill.icon;
-          document.getElementById('pc-sp-name').textContent = me.skill.name;
-          pcSp.style.borderColor = me.skill.tier === 'hero' ? '#facc15' : '#38bdf8';
-          document.getElementById('mob-sp-ico').textContent = me.skill.icon;
-          document.getElementById('mob-sp-lbl').textContent = me.skill.name;
-          mobSp.classList.add(me.skill.tier === 'hero' ? 'has-hero' : 'has-normal');
+          if (pcSpIco) pcSpIco.textContent = me.skill.icon;
+          if (pcSpName) pcSpName.textContent = me.skill.name;
+          if (pcSp) pcSp.style.borderColor = me.skill.tier === 'hero' ? '#facc15' : '#38bdf8';
+          if (mobSpIco) mobSpIco.textContent = me.skill.icon;
+          if (mobSpLbl) mobSpLbl.textContent = me.skill.name;
+          if (mobSp) mobSp.classList.add(me.skill.tier === 'hero' ? 'has-hero' : 'has-normal');
         } else {
-          document.getElementById('pc-sp-ico').textContent = '✨';
-          document.getElementById('pc-sp-name').textContent = '미보유';
-          pcSp.style.borderColor = '#475569';
-          document.getElementById('mob-sp-ico').textContent = '✨';
-          document.getElementById('mob-sp-lbl').textContent = '스킬';
+          if (pcSpIco) pcSpIco.textContent = '✨';
+          if (pcSpName) pcSpName.textContent = '미보유';
+          if (pcSp) pcSp.style.borderColor = '#475569';
+          if (mobSpIco) mobSpIco.textContent = '✨';
+          if (mobSpLbl) mobSpLbl.textContent = '스킬';
         }
       }
 
       function startGame() {
         SFX.init();
+        state.paused = false;
         setMode('PLAYING');
         state.timeLeft = CONFIG.MATCH_TIME;
         state.suddenDeath = false;
@@ -2725,7 +3305,9 @@
         state.hooks = []; state.crabs = []; state.aoes = [];
         state.particles = []; state.bolts = []; state.floatTexts = []; state.killSplash = [];
         state.crabTimer = 8; state.goldTimer = 60; state.goldAlive = false;
-        document.getElementById('kill-feed').innerHTML = '';
+
+        const kf = document.getElementById('kill-feed');
+        if (kf) kf.innerHTML = '';
 
         state.chests = CONFIG.CHESTS.map(c => ({ ...c, alive: true, respawnTimer: 0 }));
         state.players = [
@@ -2739,8 +3321,12 @@
         cam.x = state.players[0].x;
         cam.y = state.players[0].y;
 
-        document.getElementById('menu-overlay').classList.add('hidden');
-        document.getElementById('result-overlay').classList.add('hidden');
+        const menuOv = document.getElementById('menu-overlay');
+        const resOv = document.getElementById('result-overlay');
+        if (menuOv) menuOv.classList.add('hidden');
+        if (resOv) resOv.classList.add('hidden');
+
+        applyCustomLayout();
         announce('⚔️ 경기 시작!', '상자를 부수고 수풀을 활용해 적을 끌어오세요!', '#38bdf8', 2.4);
         syncHUD();
       }
@@ -2749,9 +3335,12 @@
         setMode('RESULT');
         const win = winTeam === 'blue';
         const b = document.getElementById('result-banner');
-        b.textContent = win ? '🏆 승리!' : '💀 패배...';
-        b.className = `result-banner ${win ? 'win' : 'lose'}`;
-        document.getElementById('result-score').textContent = `BLUE ${state.scores.blue} : ${state.scores.red} RED`;
+        if (b) {
+          b.textContent = win ? '🏆 승리!' : '💀 패배...';
+          b.className = `result-banner ${win ? 'win' : 'lose'}`;
+        }
+        const rs = document.getElementById('result-score');
+        if (rs) rs.textContent = `BLUE ${state.scores.blue} : ${state.scores.red} RED`;
 
         let mvp = state.players[0];
         for (const p of state.players) {
@@ -2759,59 +3348,85 @@
         }
 
         const tbody = document.getElementById('result-tbody');
-        tbody.innerHTML = '';
-        for (const p of state.players) {
-          const acc = p.hooksFired > 0 ? Math.round((p.hooksHit / p.hooksFired) * 100) : 0;
-          const tr = document.createElement('tr');
-          if (p.isHuman) tr.className = 'me-row';
-          tr.innerHTML = `
-            <td style="text-align:left;">
-              <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${p.team==='blue'?'#38bdf8':'#f87171'};margin-right:5px;"></span>
-              ${p.name}${p.id === mvp.id ? '<span class="mvp-tag">MVP</span>' : ''}
-            </td>
-            <td>${p.kills} / ${p.deaths} / ${p.assists}</td>
-            <td>${acc}% (${p.hooksHit}/${p.hooksFired})</td>
-            <td>${p.objectives}</td>
-          `;
-          tbody.appendChild(tr);
+        if (tbody) {
+          tbody.innerHTML = '';
+          for (const p of state.players) {
+            const acc = p.hooksFired > 0 ? Math.round((p.hooksHit / p.hooksFired) * 100) : 0;
+            const tr = document.createElement('tr');
+            if (p.isHuman) tr.className = 'me-row';
+            tr.innerHTML = `
+              <td style="text-align:left;">
+                <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${p.team === 'blue' ? '#38bdf8' : '#f87171'};margin-right:5px;"></span>
+                ${p.name}${p.id === mvp.id ? '<span class="mvp-tag">MVP</span>' : ''}
+              </td>
+              <td>${p.kills} / ${p.deaths} / ${p.assists}</td>
+              <td>${acc}% (${p.hooksHit}/${p.hooksFired})</td>
+              <td>${p.objectives}</td>
+            `;
+            tbody.appendChild(tr);
+          }
         }
-        document.getElementById('result-overlay').classList.remove('hidden');
+        const resOv = document.getElementById('result-overlay');
+        if (resOv) resOv.classList.remove('hidden');
       }
 
       // =========================================================================
-      // 12. MENU & UTILITY BUTTON BINDINGS
+      // 14. MENU & UTILITY BUTTON BINDINGS
       // =========================================================================
-      document.querySelectorAll('.diff-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          state.difficulty = btn.dataset.diff;
+      const btnStart = document.getElementById('btn-start');
+      if (btnStart) btnStart.addEventListener('click', startGame);
+
+      const btnRematch = document.getElementById('btn-rematch');
+      if (btnRematch) btnRematch.addEventListener('click', startGame);
+
+      const btnToMenu = document.getElementById('btn-to-menu');
+      if (btnToMenu) {
+        btnToMenu.addEventListener('click', () => {
+          setMode('MENU');
+          const resOv = document.getElementById('result-overlay');
+          const menuOv = document.getElementById('menu-overlay');
+          if (resOv) resOv.classList.add('hidden');
+          if (menuOv) menuOv.classList.remove('hidden');
         });
-      });
+      }
 
-      document.getElementById('btn-start').addEventListener('click', startGame);
-      document.getElementById('btn-rematch').addEventListener('click', startGame);
-      document.getElementById('btn-to-menu').addEventListener('click', () => {
-        setMode('MENU');
-        document.getElementById('result-overlay').classList.add('hidden');
-        document.getElementById('menu-overlay').classList.remove('hidden');
-      });
+      const menuLayoutBtn = document.getElementById('menu-layout-btn');
+      if (menuLayoutBtn) menuLayoutBtn.addEventListener('click', openLayoutEditor);
 
-      document.getElementById('btn-mute').addEventListener('click', (e) => {
-        SFX.muted = !SFX.muted;
-        e.currentTarget.textContent = SFX.muted ? '🔇 음소거' : '🔊 사운드';
-      });
-      document.getElementById('btn-pad-toggle').addEventListener('click', () => setMobilePad(!mob.enabled));
-      document.getElementById('menu-pad-toggle').addEventListener('click', () => setMobilePad(!mob.enabled));
-      document.getElementById('btn-fullscreen').addEventListener('click', () => {
-        try {
-          if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
-          else document.exitFullscreen?.().catch(() => {});
-        } catch (e) {}
-      });
+      const btnLayoutEdit = document.getElementById('btn-layout-edit');
+      if (btnLayoutEdit) btnLayoutEdit.addEventListener('click', openLayoutEditor);
+
+      const btnMute = document.getElementById('btn-mute');
+      if (btnMute) {
+        btnMute.addEventListener('click', (e) => {
+          SFX.muted = !SFX.muted;
+          e.currentTarget.textContent = SFX.muted ? '🔇 음소거' : '🔊 사운드';
+        });
+      }
+
+      const btnPadToggle = document.getElementById('btn-pad-toggle');
+      if (btnPadToggle) btnPadToggle.addEventListener('click', () => setMobilePad(!mob.enabled));
+
+      const menuPadToggle = document.getElementById('menu-pad-toggle');
+      if (menuPadToggle) menuPadToggle.addEventListener('click', () => setMobilePad(!mob.enabled));
+
+      const btnFullscreen = document.getElementById('btn-fullscreen');
+      if (btnFullscreen) {
+        btnFullscreen.addEventListener('click', () => {
+          try {
+            if (!document.fullscreenElement) {
+              if (document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().catch(() => {});
+              }
+            } else if (document.exitFullscreen) {
+              document.exitFullscreen().catch(() => {});
+            }
+          } catch (e) {}
+        });
+      }
 
       // =========================================================================
-      // 13. ANIMATION LOOP
+      // 15. ANIMATION LOOP
       // =========================================================================
       let lastT = performance.now();
       function loop(now) {
@@ -2822,9 +3437,15 @@
         requestAnimationFrame(loop);
       }
 
-      resize();
+      applyCustomLayout();
       requestAnimationFrame(loop);
-    });
+    }
+
+    if (document.readyState !== 'loading') {
+      initGame();
+    } else {
+      document.addEventListener('DOMContentLoaded', initGame);
+    }
   </script>
 </body>
 </html>
